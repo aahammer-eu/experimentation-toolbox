@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 env/
+.env
+
+node_modules/
 
 # OS / Editor
 .DS_Store
