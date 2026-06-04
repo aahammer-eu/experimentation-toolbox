@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+venv/
+env/
+
+# OS / Editor
+.DS_Store
+*.swp
+
+# Conda build artefacts
+*.conda
+*.tar.bz2
