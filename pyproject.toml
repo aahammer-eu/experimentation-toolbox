@@ -1,0 +1,12 @@
+[project]
+name = "experimentation-toolbox"
+version = "0.1.0"
+description = "Bayesianische A/B-Auswertung als MCP-Server"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "pydantic", "mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-q"

@@ -1,0 +1,12 @@
+name: experimentation
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pydantic
+  - pytest
+  - pip
+  - pip:
+      - mcp
