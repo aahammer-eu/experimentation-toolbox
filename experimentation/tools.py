@@ -1,15 +1,10 @@
-"""Explizite Aktionen – je Szenario eine Funktion, je Funktion eine volle Signatur.
+"""Explicit actions – one function per scenario, one full signature per function.
 
-Regel: alles, was die AI entscheiden kann, steht offen in der Signatur. Kein
-generischer Dispatcher, kein `model`-String, kein loses data-Dict. Die Wahl der
-AI = welche Funktion. Jede Funktion ist 1:1 ein künftiges MCP-Tool.
+Each function maps 1:1 to an MCP tool. Input constraints are Annotated types
+validated at runtime by Pydantic; FastMCP picks them up for the JSON schema.
+Cross-field invariants (e.g. successes <= trials) are checked in the function body.
 
-Eingabe-Constraints stehen als Annotated-Typen direkt in der Signatur (Quelle) –
-Pydantic validiert sie zur Laufzeit, FastMCP übernimmt sie ins JSON-Schema.
-Feldübergreifende Invarianten (z. B. successes <= trials), die ein Field nicht
-ausdrücken kann, werden im Funktionsrumpf geprüft.
-
-Daten rein -> Statistik + Entscheidung raus.
+Data in -> statistics + decision out.
 """
 from __future__ import annotations
 
@@ -25,7 +20,7 @@ from .bayesian_ab_models import (
     normal,
 )
 
-# --- wiederverwendbare, eingeschränkte Typen (Quelle für tools UND server) ---
+# --- reusable constrained types (source for tools AND server) ---
 NonNegativeInt = Annotated[int, Field(ge=0)]
 PositiveInt = Annotated[int, Field(ge=1)]
 NonNegativeFloat = Annotated[float, Field(ge=0)]
@@ -41,7 +36,7 @@ def _decide(comparison: VariantComparison, decision_threshold: float) -> dict:
     elif comparison.p_b_beats_a <= 1 - decision_threshold:
         winning_variant = "A"
     else:
-        winning_variant = None  # noch keine Entscheidung bei dieser Schwelle
+        winning_variant = None  # no decision at this threshold
     comparison_dict["decision"] = {"winner": winning_variant,
                                    "threshold": decision_threshold,
                                    "p_b_beats_a": comparison.p_b_beats_a}
@@ -56,10 +51,10 @@ def ab_test_binary(
     prior_b_alpha: PositiveFloat = 1.0, prior_b_beta: PositiveFloat = 1.0,
     decision_threshold: DecisionThreshold = 0.975,
 ) -> dict:
-    """Binäre Messung (Konversion ja/nein). Modell: Beta-Binomial.
-    Prior = Beta(alpha, beta); Default (1,1) = uniform/uninformiert."""
+    """Binary measurement (conversion yes/no). Model: Beta-Binomial.
+    Prior = Beta(alpha, beta); default (1,1) = uniform/uninformative."""
     if successes_a > trials_a or successes_b > trials_b:
-        raise ValueError("successes darf trials nicht übersteigen.")
+        raise ValueError("successes must not exceed trials.")
     comparison = beta_binomial(successes_a, trials_a, successes_b, trials_b,
                                prior_a=(prior_a_alpha, prior_a_beta),
                                prior_b=(prior_b_alpha, prior_b_beta))
@@ -74,9 +69,9 @@ def ab_test_counts(
     prior_b_shape: PositiveFloat = 0.001, prior_b_rate: PositiveFloat = 0.001,
     decision_threshold: DecisionThreshold = 0.975,
 ) -> dict:
-    """Zähldaten / Rate (wie oft passiert es). Modell: Gamma-Poisson.
-    count = Summe Events, exposure = Anzahl Einheiten/Zeit.
-    Prior = Gamma(shape, rate); Default ~ uninformiert."""
+    """Count data / rate (how often it happens). Model: Gamma-Poisson.
+    count = sum of events, exposure = number of units/time.
+    Prior = Gamma(shape, rate); default ~ uninformative."""
     comparison = gamma_poisson(count_a, exposure_a, count_b, exposure_b,
                                prior_a=(prior_a_shape, prior_a_rate),
                                prior_b=(prior_b_shape, prior_b_rate))
@@ -88,7 +83,7 @@ def ab_test_continuous(
     values_a: ObservationList, values_b: ObservationList,
     decision_threshold: DecisionThreshold = 0.975,
 ) -> dict:
-    """Kontinuierliche Messung (welcher Wert). Modell: Normal mit Referenz-Prior.
-    Ergebnis entspricht dem frequentistischen Welch-Vergleich."""
+    """Continuous measurement (what value). Model: Normal with reference prior.
+    Result matches the frequentist Welch comparison."""
     comparison = normal(values_a, values_b)
     return _decide(comparison, decision_threshold)

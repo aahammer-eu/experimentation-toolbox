@@ -1,4 +1,4 @@
-"""Tests fuer die einheitliche VariantSummary-Struktur im Output aller Tools."""
+"""Tests for the uniform VariantSummary structure in the output of all tools."""
 from experimentation import tools
 
 SUMMARY_FIELDS = {"point_estimate", "sample_size", "exposure", "dispersion"}
@@ -26,7 +26,7 @@ def test_continuous_summary_fields():
     summary = tools.ab_test_continuous([1, 2, 3, 4, 5], [2, 3, 4, 5, 6])["summary_a"]
     assert set(summary) == SUMMARY_FIELDS
     assert summary["sample_size"] == 5
-    assert summary["point_estimate"] == 3.0         # Mittelwert
+    assert summary["point_estimate"] == 3.0         # mean
     assert summary["dispersion"] > 0                # SD
     assert summary["exposure"] is None
 

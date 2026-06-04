@@ -1,11 +1,11 @@
-"""Bayesianische A/B-Modelle – v1.
+"""Bayesian A/B models – v1.
 
-Drei konjugierte Modelle, closed-form Posteriors. Defaults = schwache /
-uninformierte Priors (Ergebnis liegt nah am frequentistischen).
+Three conjugate models with closed-form posteriors. Defaults = weak /
+uninformative priors (results close to frequentist).
 
-Daten rein -> Statistiken raus. Kein Sampler-Framework, nur scipy/numpy.
-Posterior-Vergleiche (P(B>A), expected loss) via reproduzierbares Sampling
-aus den closed-form Posteriors (fester Seed -> deterministisch).
+Data in -> statistics out. No sampler framework, only scipy/numpy.
+Posterior comparisons (P(B>A), expected loss) via reproducible sampling
+from the closed-form posteriors (fixed seed -> deterministic).
 """
 from __future__ import annotations
 
@@ -15,26 +15,26 @@ from typing import Sequence
 import numpy as np
 from scipy import stats
 
-POSTERIOR_SAMPLE_SIZE = 200_000   # Sample-Größe für Posterior-Vergleiche
-RANDOM_SEED = 0                   # fester Seed -> deterministisch
+POSTERIOR_SAMPLE_SIZE = 200_000   # sample size for posterior comparisons
+RANDOM_SEED = 0                   # fixed seed -> deterministic
 
 
 @dataclass
 class VariantSummary:
-    """Zusammenfassung einer einzelnen Variante – einheitliche Felder über alle Modelle."""
-    point_estimate: float                     # Rate (binär/counts) oder Mittelwert (normal)
-    sample_size: int | None = None            # Anzahl Beobachtungen, falls vorhanden
-    exposure: float | None = None             # Expositionsmaß (nur Rate-Modell)
-    dispersion: float | None = None           # Streuung / SD (nur kontinuierlich)
+    """Summary of a single variant – uniform fields across all models."""
+    point_estimate: float                     # rate (binary/counts) or mean (normal)
+    sample_size: int | None = None            # number of observations, if available
+    exposure: float | None = None             # exposure measure (rate model only)
+    dispersion: float | None = None           # spread / SD (continuous only)
 
 
 @dataclass
 class VariantComparison:
-    """Vollständiges Vergleichsergebnis zweier Varianten."""
+    """Full comparison result of two variants."""
     model: str
     p_b_beats_a: float                        # P(B > A)
-    uplift_mean: float                        # E[B - A] (absolut)
-    uplift_ci: tuple[float, float]            # 95% credible interval auf B - A
+    uplift_mean: float                        # E[B - A] (absolute)
+    uplift_ci: tuple[float, float]            # 95% credible interval on B - A
     expected_loss_choosing_b: float
     expected_loss_choosing_a: float
     summary_a: VariantSummary
@@ -48,10 +48,10 @@ def build_variant_comparison(
     summary_a: VariantSummary,
     summary_b: VariantSummary,
 ) -> VariantComparison:
-    """Rechnet die Vergleichs-Metriken aus den Posterior-Draws und baut das
-    VariantComparison-Objekt zusammen."""
+    """Compute comparison metrics from posterior draws and build the
+    VariantComparison object."""
     difference = posterior_draws_b - posterior_draws_a
-    # erwarteter Verlust, wenn man B waehlt, A aber besser ist (und umgekehrt)
+    # expected loss when choosing B but A is better (and vice versa)
     expected_loss_choosing_b = np.maximum(posterior_draws_a - posterior_draws_b, 0.0).mean()
     expected_loss_choosing_a = np.maximum(posterior_draws_b - posterior_draws_a, 0.0).mean()
     return VariantComparison(
@@ -74,7 +74,7 @@ def beta_binomial(
     prior_a: tuple[float, float] = (1.0, 1.0),
     prior_b: tuple[float, float] = (1.0, 1.0),
 ) -> VariantComparison:
-    """Binäre Messung (Konversion). Prior Beta(1,1) = uniform."""
+    """Binary measurement (conversion). Prior Beta(1,1) = uniform."""
     random_generator = np.random.default_rng(RANDOM_SEED)
     posterior_a = (prior_a[0] + successes_a, prior_a[1] + trials_a - successes_a)
     posterior_b = (prior_b[0] + successes_b, prior_b[1] + trials_b - successes_b)
@@ -96,23 +96,23 @@ def beta_binomial(
 def gamma_poisson(
     count_a: float, exposure_a: float,
     count_b: float, exposure_b: float,
-    # Gamma(0,0) waere der echte uninformative Grenzfall, ist aber improper und
-    # nicht sampelbar (shape muss > 0 sein). 0.001 approximiert ihn und bleibt
-    # gueltig. Hinweis: hier sind Epsilon und schwacher Prior dasselbe – die
-    # Regularisierung IST der Prior, nicht davon trennbar.
+    # Gamma(0,0) would be the true uninformative limit but is improper and
+    # not sampleable (shape must be > 0). 0.001 approximates it and stays
+    # valid. Note: epsilon and weak prior are the same here – the
+    # regularisation IS the prior, not separable from it.
     prior_a: tuple[float, float] = (0.001, 0.001),
     prior_b: tuple[float, float] = (0.001, 0.001),
 ) -> VariantComparison:
-    """Zähldaten / Rate. count = Summe Events, exposure = Anzahl Einheiten/Zeit.
-    Prior Gamma(shape, rate) ~ (frühere Events, frühere Exposure); Default ~ uninformiert."""
+    """Count data / rate. count = sum of events, exposure = number of units/time.
+    Prior Gamma(shape, rate) ~ (prior events, prior exposure); default ~ uninformative."""
     random_generator = np.random.default_rng(RANDOM_SEED)
-    # Konjugierter Posterior in (shape, rate): shape += Events, rate += Exposure.
-    # Voll analytisch bestimmt – das ist bereits der Posterior, auch ohne Sampling.
+    # Conjugate posterior in (shape, rate): shape += events, rate += exposure.
+    # Fully analytical – this is already the posterior, even without sampling.
     posterior_a = (prior_a[0] + count_a, prior_a[1] + exposure_a)
     posterior_b = (prior_b[0] + count_b, prior_b[1] + exposure_b)
 
-    # scipy nutzt scale = 1/rate; dann gilt mean = shape * scale = shape/rate
-    # = Events/Exposure (die Rate). scale = shape/rate waere FALSCH.
+    # scipy uses scale = 1/rate; then mean = shape * scale = shape/rate
+    # = events/exposure (the rate). scale = shape/rate would be WRONG.
     posterior_draws_a = stats.gamma(a=posterior_a[0], scale=1.0 / posterior_a[1]).rvs(
         POSTERIOR_SAMPLE_SIZE, random_state=random_generator)
     posterior_draws_b = stats.gamma(a=posterior_b[0], scale=1.0 / posterior_b[1]).rvs(
@@ -128,17 +128,17 @@ def gamma_poisson(
 
 # ---------------------------------------------------------------- Normal-Normal
 def normal(values_a: Sequence[float], values_b: Sequence[float]) -> VariantComparison:
-    """Kontinuierliche Messung. Referenz-Prior auf (mu, sigma^2):
-    Posterior auf den Mittelwert ist Student-t (mu=mean, scale=s/sqrt(n), df=n-1).
-    Ergebnis entspricht dem frequentistischen Welch-Vergleich.
+    """Continuous measurement. Reference prior on (mu, sigma^2):
+    Posterior on the mean is Student-t (mu=mean, scale=s/sqrt(n), df=n-1).
+    Result matches the frequentist Welch comparison.
 
-    Anmerkung: KEIN expliziter informativer Prior. Nutze stattdessen Daten um den Prior zu setzen """
+    Note: NO explicit informative prior. Use data to set the prior instead."""
     observations_a = np.asarray(values_a, float)
     observations_b = np.asarray(values_b, float)
 
     for observations, variant_label in ((observations_a, "A"), (observations_b, "B")):
         if observations.size < 2:
-            raise ValueError(f"Variante {variant_label} braucht >= 2 Werte.")
+            raise ValueError(f"Variant {variant_label} needs >= 2 values.")
 
     random_generator = np.random.default_rng(RANDOM_SEED)
 

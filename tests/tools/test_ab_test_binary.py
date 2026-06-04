@@ -1,4 +1,4 @@
-"""Basis-Tests fuer ab_test_binary (Beta-Binomial)."""
+"""Basic tests for ab_test_binary (Beta-Binomial)."""
 import pytest
 
 from experimentation import tools

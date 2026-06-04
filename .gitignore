@@ -18,3 +18,5 @@ env/
 # Conda build artefacts
 *.conda
 *.tar.bz2
+
+docs/

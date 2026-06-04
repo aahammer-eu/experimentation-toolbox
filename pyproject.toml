@@ -1,7 +1,7 @@
 [project]
 name = "experimentation-toolbox"
 version = "0.1.0"
-description = "Bayesianische A/B-Auswertung als MCP-Server"
+description = "Bayesian A/B test evaluation as an MCP server"
 requires-python = ">=3.11"
 dependencies = ["numpy", "scipy", "pydantic", "mcp"]
 

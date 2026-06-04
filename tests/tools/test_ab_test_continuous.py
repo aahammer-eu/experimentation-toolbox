@@ -1,4 +1,4 @@
-"""Basis-Tests fuer ab_test_continuous (Normal, Referenz-Prior)."""
+"""Basic tests for ab_test_continuous (Normal, reference prior)."""
 import numpy as np
 import pytest
 

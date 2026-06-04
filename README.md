@@ -1,21 +1,20 @@
 # Experimentation Toolbox
 
-Bayesianische A/B-Auswertung als Standard-MCP-Server. Daten rein, Statistik +
-interpretierte Aussage raus.
+Bayesian A/B test evaluation as a standard MCP server. Data in, statistics +
+interpreted result out.
 
-## Struktur
+## Structure
 
-- `experimentation/` — der Code
-  - `bayesian_ab_models.py` — die drei konjugierten Bayes-Modelle (closed-form, deterministisch)
-  - `tools.py` — die drei expliziten Aktionen (eine Funktion = ein Szenario = ein Tool)
-  - `server.py` — MCP-Server: 3 Tools (Resources + Prompt vorerst entfernt)
-- `docs/` — interne Notizen / Denk-Historie (nicht Teil des MCP-Servers)
+- `experimentation/`
+  - `bayesian_ab_models.py` — three conjugate Bayesian models (closed-form, deterministic)
+  - `tools.py` — three explicit actions (one function = one scenario = one tool)
+  - `server.py` — MCP server exposing 3 tools
 
-## Modelle
+## Models
 
-- `ab_test_binary` — binär (Konversion ja/nein) → Beta-Binomial
-- `ab_test_counts` — Zähldaten / Rate → Gamma-Poisson
-- `ab_test_continuous` — kontinuierlich → Normal (Referenz-Prior)
+- `ab_test_binary` — binary (conversion yes/no) → Beta-Binomial
+- `ab_test_counts` — count data / rate → Gamma-Poisson
+- `ab_test_continuous` — continuous → Normal (reference prior)
 
 ## Start
 
