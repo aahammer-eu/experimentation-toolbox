@@ -8,7 +8,7 @@ interpretierte Aussage raus.
 - `experimentation/` — der Code
   - `bayesian_ab_models.py` — die drei konjugierten Bayes-Modelle (closed-form, deterministisch)
   - `tools.py` — die drei expliziten Aktionen (eine Funktion = ein Szenario = ein Tool)
-  - `server.py` — MCP-Server: 3 Tools, 2 Resources, 1 Prompt (Bordmittel, keine Sonderlogik)
+  - `server.py` — MCP-Server: 3 Tools (Resources + Prompt vorerst entfernt)
 - `docs/` — interne Notizen / Denk-Historie (nicht Teil des MCP-Servers)
 
 ## Modelle
