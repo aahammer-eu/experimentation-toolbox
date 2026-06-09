@@ -1,8 +1,9 @@
-description: Happy-case evals – does the model pick the right ab-test tool and reach the right conclusion?
+description: Happy-case evals – does the model pick the right tool (A/B or DiD) and reach the right conclusion?
 
 # These evals test the "dirty" input layer (tool selection + argument extraction
-# from natural language), which pytest does NOT cover. The numbers are deliberately
-# the same as in tests/tools/*.py, just phrased as plain-language prompts.
+# from natural language), which pytest does NOT cover. The numbers mirror those in
+# tests/bayesian_ab/ and tests/quasi/, phrased as plain-language prompts.
+# Test cases live in per-topic files under tests/ (see the `tests:` block below).
 
 providers:
   - id: openai:chat:mistral-small-latest
@@ -12,10 +13,14 @@ providers:
       mcp:
         enabled: true
         server:
-          command: /Users/andreasadlichhammer/miniconda3/envs/experimentation/bin/python
-          args: ['-m', 'experimentation.server']
+          command: /usr/bin/env
+          args:
+            - PYTHONPATH=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox
+            - /Users/andreasadlichhammer/miniconda3/envs/experimentation/bin/python
+            - -m
+            - experimentation.server
           cwd: /Users/andreasadlichhammer/projects/20260603_experimentation_toolbox
-          name: ab-test
+          name: experimentation
 
 prompts:
   - '{{question}}'
@@ -29,40 +34,5 @@ defaultTest:
         apiKeyEnvar: MISTRAL_API_KEY
 
 tests:
-  # --- binary / Beta-Binomial ---
-  - description: binary conversion -> ab_test_binary, winner B
-    vars:
-      question: >-
-        We ran an A/B test on a signup button. Variant A: 120 signups out of 1000 visitors.
-        Variant B: 200 signups out of 1000 visitors. Which variant is better?
-    assert:
-      - type: llm-rubric
-        value: >-
-          The answer concludes variant B is the winner (clearly higher conversion),
-          and the analysis is a binary/conversion-rate test (not a counts or rate model).
-
-  # --- counts / Gamma-Poisson ---
-  - description: page-view counts -> ab_test_counts, winner B
-    vars:
-      question: >-
-        Variant A had 1300 page views from 1000 users, variant B had 1500 page views
-        from 1000 users (users can view multiple pages). Which variant drives more views?
-    assert:
-      - type: llm-rubric
-        value: >-
-          The answer concludes variant B is the winner, and treats the data as counts /
-          a rate per user (events that can exceed one per user), not a binary yes/no.
-
-  # --- continuous / Normal ---
-  - description: revenue per user -> ab_test_continuous, winner B
-    vars:
-      question: >-
-        Revenue per user.
-        Variant A: 12, 15, 9, 22, 18, 14, 11, 20, 13, 16, 10, 19, 17, 12, 14, 15, 11, 18, 13, 16.
-        Variant B: 19, 23, 17, 28, 25, 20, 18, 26, 21, 24, 19, 27, 22, 18, 20, 23, 19, 25, 21, 24.
-        Which variant earns more?
-    assert:
-      - type: llm-rubric
-        value: >-
-          The answer concludes variant B is the winner and treats the data as a
-          continuous measurement (comparing averages), not binary or counts.
+  - file://tests/bayesian_ab.yaml   # three randomized A/B cases
+  - file://tests/quasi.yaml         # two quasi-experimental DiD cases

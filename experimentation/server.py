@@ -1,25 +1,27 @@
-"""MCP server for A/B test evaluation.
+"""MCP server for experiment evaluation.
 
 Standard Model Context Protocol, no custom logic:
-- 3 tools -> the actions (pure computation, clean inputs)
+- the actions exposed as tools (pure computation, clean inputs):
+  three randomized A/B tests + one quasi-experimental Difference-in-Differences
 
 Start (stdio):  python -m experimentation.server
 """
 from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import NonNegativeFloat, NonNegativeInt, PositiveFloat, PositiveInt
 
 from . import tools
-from .tools import (
+from .types import (
     DecisionThreshold,
-    NonNegativeFloat,
-    NonNegativeInt,
+    GroupList,
     ObservationList,
-    PositiveFloat,
-    PositiveInt,
+    OutcomeList,
+    PostTreatmentList,
+    SignificanceLevel,
 )
 
-mcp = FastMCP("ab-test")
+mcp = FastMCP("experimentation")
 
 
 # ----------------------------------------------------------------- Tools
@@ -63,6 +65,17 @@ def ab_test_continuous(values_a: ObservationList, values_b: ObservationList,
     return tools.ab_test_continuous(values_a, values_b, decision_threshold)
 
 
+@mcp.tool()
+def did_analysis(outcome: OutcomeList, group: GroupList,
+                 post_treatment: PostTreatmentList,
+                 alpha: SignificanceLevel = 0.05) -> dict:
+    """Difference-in-Differences for a QUASI-experiment (no randomization).
+    Model: OLS DiD. Choose when a treatment group and a control group are each
+    observed BEFORE and AFTER an intervention. Do NOT choose for a randomized A/B
+    test — use the ab_test_* tools. Inputs are parallel rows of a two-group pre/post
+    panel: outcome (measured value), group (0 = control, 1 = treated), post_treatment
+    (false = before, true = after)."""
+    return tools.did_analysis(outcome, group, post_treatment, alpha)
 
 
 if __name__ == "__main__":

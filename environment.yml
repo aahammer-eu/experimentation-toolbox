@@ -7,6 +7,6 @@ dependencies:
   - scipy
   - pydantic
   - pytest
-  - pip
-  - pip:
-      - mcp
+  - mcp
+  # backend for the quasi-experimentation tools (DiD); pulls pymc/pytensor/arviz
+  - causalpy

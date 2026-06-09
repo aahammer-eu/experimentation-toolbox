@@ -5,13 +5,20 @@ validated at runtime by Pydantic; FastMCP picks them up for the JSON schema.
 Cross-field invariants (e.g. successes <= trials) are checked in the function body.
 
 Data in -> statistics + decision out.
+
+Bayesian A/B test functions and Quasi-experimental actions combined in one module.
 """
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Annotated
 
-from pydantic import Field, validate_call
+from pydantic import (
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveFloat,
+    PositiveInt,
+    validate_call,
+)
 
 from .bayesian_ab_models import (
     VariantComparison,
@@ -19,14 +26,15 @@ from .bayesian_ab_models import (
     gamma_poisson,
     normal,
 )
-
-# --- reusable constrained types (source for tools AND server) ---
-NonNegativeInt = Annotated[int, Field(ge=0)]
-PositiveInt = Annotated[int, Field(ge=1)]
-NonNegativeFloat = Annotated[float, Field(ge=0)]
-PositiveFloat = Annotated[float, Field(gt=0)]
-DecisionThreshold = Annotated[float, Field(ge=0.5, le=1.0)]
-ObservationList = Annotated[list[float], Field(min_length=2)]
+from .quasi_models import difference_in_differences
+from .types import (
+    DecisionThreshold,
+    GroupList,
+    ObservationList,
+    OutcomeList,
+    PostTreatmentList,
+    SignificanceLevel,
+)
 
 
 def _decide(comparison: VariantComparison, decision_threshold: float) -> dict:
@@ -87,3 +95,57 @@ def ab_test_continuous(
     Result matches the frequentist Welch comparison."""
     comparison = normal(values_a, values_b)
     return _decide(comparison, decision_threshold)
+
+
+def _decide_quasi(effect, alpha: float) -> dict:
+    lower, upper = effect.ci
+    significant = lower > 0.0 or upper < 0.0  # the (1 - alpha) CI excludes zero
+    if not significant:
+        direction = None
+    elif effect.att > 0.0:
+        direction = "increase"
+    else:
+        direction = "decrease"
+    result = asdict(effect)
+    result["ci"] = [lower, upper]
+    result["decision"] = {
+        "significant": significant,
+        "direction": direction,
+        "alpha": alpha,
+    }
+    return result
+
+
+@validate_call
+def did_analysis(
+    outcome: OutcomeList,
+    group: GroupList,
+    post_treatment: PostTreatmentList,
+    alpha: SignificanceLevel = 0.05,
+) -> dict:
+    """Difference-in-Differences (quasi-experiment, OLS).
+
+    Two-group pre/post panel as parallel rows: `outcome` (measured value), `group`
+    (0 = control, 1 = treated), `post_treatment` (False = before, True = after).
+    Returns the treatment effect, its (1 - alpha) confidence interval, the p-value,
+    and a decision (significant if the interval excludes zero)."""
+    
+    if not (len(outcome) == len(group) == len(post_treatment)):
+        raise ValueError("outcome, group and post_treatment must have equal length.")
+    if set(group) != {0, 1}:
+        raise ValueError(
+            "group must be dummy coded with both 0 (control) and 1 (treated) present."
+        )
+    if set(post_treatment) != {False, True}:
+        raise ValueError(
+            "post_treatment must contain both pre (False) and post (True) observations."
+        )
+    populated_cells = {(g, p) for g, p in zip(group, post_treatment)}
+    if len(populated_cells) != 4:
+        raise ValueError(
+            "Each (group, period) cell must have at least one observation "
+            "(a complete 2x2 design); otherwise the DiD effect is unidentified."
+        )
+
+    effect = difference_in_differences(outcome, group, post_treatment, alpha=alpha)
+    return _decide_quasi(effect, alpha)

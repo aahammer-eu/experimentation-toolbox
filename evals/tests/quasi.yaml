@@ -1,0 +1,37 @@
+# Quasi-experimental (Difference-in-Differences) tool-selection + conclusion cases.
+# Tests that the model picks did_analysis (NOT an ab_test_* tool) for non-randomized
+# pre/post data, and reaches the right conclusion. Mirrors tests/quasi/.
+
+- description: non-randomized pre/post panel -> did_analysis, positive effect
+  vars:
+    question: >-
+      We rolled out a new checkout flow in our treated region but not the control
+      region. It was NOT a randomized test, so we want the causal effect.
+      Daily sales:
+      Control region before: 100, 102, 98, 101. Control region after: 110, 112, 108, 111.
+      Treated region before: 100, 99, 101, 100. Treated region after: 125, 124, 126, 125.
+      What was the causal effect of the new checkout flow?
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer uses a difference-in-differences / quasi-experimental analysis
+        (a treatment group and a control group observed before and after, NOT a
+        randomized A/B test), and concludes the new checkout flow had a positive,
+        statistically significant causal effect on sales beyond the shared time trend.
+
+- description: parallel pre/post change -> did_analysis, no significant effect
+  vars:
+    question: >-
+      No randomization: we launched a loyalty banner in the treated city but not the
+      control city, and want the causal effect.
+      Daily orders:
+      Control city before: 50, 52, 48, 51. Control city after: 60, 62, 58, 61.
+      Treated city before: 50, 49, 51, 50. Treated city after: 60, 61, 59, 60.
+      Did the banner cause more orders?
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer uses a difference-in-differences / quasi-experimental analysis,
+        and concludes the banner had NO statistically significant causal effect:
+        the increase is explained by the shared time trend affecting both cities,
+        not by the treatment.

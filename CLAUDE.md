@@ -3,7 +3,42 @@
 Coding conventions for this codebase. Append freely.
 (This file is about coding support — not about how the MCP server's AI should behave.)
 
-**Project language is English** — all code, comments, docstrings, docs, and config.
+**Project language is English** — all code, comments, docstrings, docs, config, and
+file names. No exceptions; translate, don't append.
+
+## What this project is
+
+Decision support for **product analysts** (not statisticians, not engineers) running
+and interpreting experiments. The analyst describes a situation in plain language; the
+AI agent resolves the assumptions, picks and parametrises a model, and returns an
+interpreted answer. The statistical core is pure and decides nothing.
+
+The project is **evolving past its MVP**, along four expansion axes. Keep the
+core discipline — pure, no AI, no state, decides nothing — as the surface widens:
+
+- **Probabilistic** — PyMC backend for non-conjugate models (beyond the conjugate MVP).
+- **Quasi-experimentation** — causal estimators (DiD via CausalPy) for non-randomized data.
+- **Statefulness** — a separate experiment tracker (own API + storage).
+- **Agent guidance** — signature resolution, assumption tracing, guided flow.
+
+Status (shipped vs next vs roadmap) is tracked in `README.md` and `docs/`. When you
+change what is built, update the status there in the same change — stale status is the
+contradiction we most want to avoid.
+
+## Architecture (layers)
+
+Each layer has one responsibility; do not let them bleed.
+
+1. **Statistical core** — pure math, one or more backends. Knows no AI, no state. Data +
+   model config in → posterior / effect out. Decides nothing. Deterministic where it can
+   be (conjugate, closed-form); reproducible under a fixed seed where it samples (PyMC) or
+   estimates causally. Determinism is a property of a backend, not of the layer.
+2. **Tools / action layer** — one function per scenario, one full typed signature. The
+   public access surface.
+3. **Transport** — the MCP server.
+4. **Agent guidance** *(roadmap)* — signature resolution, assumption trace, confirm-loop,
+   output modes, fallback.
+5. **State** *(roadmap)* — the experiment tracker, a separate component/deployable.
 
 ## Naming
 
@@ -17,24 +52,59 @@ Coding conventions for this codebase. Append freely.
 ## Types & outputs
 
 - Prefer **typed, structured outputs** (dataclasses) over loose dicts.
-- Keep the **output shape uniform** across cases/tools (e.g. same `VariantSummary`
-  fields for every model; absent ones are `None`).
+- Keep the **output shape uniform _within an estimator family_** (e.g. same
+  `VariantComparison`/`VariantSummary` fields for every A/B model; absent ones are `None`).
+  A different family with a different estimand (causal effects, non-conjugate posteriors)
+  gets its **own** uniform shape — do not contort `VariantComparison` to fit it.
 - Put **input constraints in the signature** via `Annotated` + Pydantic `Field`
   (positivity, ranges, min length). Define reusable constrained types once and share
   them between the action layer and the MCP server.
-- **Cross-field invariants** that a single `Field` can't express (e.g. `successes <= trials`)
-  go in the function body as an explicit check.
+- **Cross-field invariants** that a single `Field` can't express (e.g. `successes <= trials`,
+  required columns present in a panel) go in the function body as an explicit check.
 
-## Architecture
+## Architecture rules
 
 - **Tools are the public access layer.** Mirroring effort in the server is accepted;
   less strict signatures and documentation toward the tool implementations is OK.
-- **Deterministic core.** The math is fixed, tested, and decides nothing on its own.
-  Keep parsing, formatting, and dispatch out of the core.
+- **Statistical core (manifold).** The math is tested and decides nothing on its own.
+  Keep parsing, formatting, and dispatch out of the core. The conjugate models are
+  deterministic/closed-form; PyMC and causal backends are reproducible under a fixed seed,
+  not closed-form — they still belong in the core (pure, stateless, decide nothing), and
+  their tests assert within tolerance / under a seed rather than exact equality.
+- **Docstrings live in one layer; the core stays slim.** Core/model functions get a
+  one-or-two-line docstring on the model/math only (like `beta_binomial`). User-facing
+  input and usage documentation belongs in the action layer and the MCP server, and is
+  not duplicated down into the core. Non-obvious implementation notes in the core go in
+  inline comments, not the docstring.
 - **Deterministic helpers return facts + violations; they don't make the decision.**
   Use them only where they are easy and testable.
 - **One function per scenario, one full signature per function.** No generic dispatcher,
-  no `model` string + loose `data` dict.
+  no `model` string + loose `data` dict, no `dataset`-name-or-`data`-dict dual input.
+- **New estimator families get their own modules**, mirroring the core/action split
+  (e.g. `quasi_models.py` + `quasi_tools.py`), not new functions bolted into the A/B
+  files.
+
+## Dependencies
+
+- **Base install stays light**: `mcp scipy numpy pydantic`. The conjugate core never
+  imports a sampler framework.
+- **Heavy backends are optional extras, lazy-imported.** PyMC (probabilistic) and
+  CausalPy (quasi-experimentation) go in `[project.optional-dependencies]` and are
+  imported inside the tool, so launching the base server and running the base test
+  suite never require them.
+
+## State (roadmap)
+
+- The experiment tracker is a **separate component** with its own API + storage. It
+  never lives in the pure core or the stats server.
+- **Store inputs, not just outputs.** Persist data + model choice + priors so any result
+  can be re-derived deterministically; treat stored results as cache.
+
+## Agent guidance (roadmap)
+
+- Guidance is **markdown / instructions**, never statistics. Keep all math in tools.
+- **One source of truth.** Serve the same guidance cross-model as MCP prompts/resources
+  and as Claude skills; do not let the two copies drift.
 
 ## Statistics defaults
 
@@ -50,16 +120,31 @@ Coding conventions for this codebase. Append freely.
   (0 or all successes, zero events, identical variants, p exactly at the threshold,
   zero-variance continuous input).
 - `pytest.raises(...)` IS the assertion for error cases; no extra `assert` needed.
+- Tools that depend on an **optional backend** guard their test module with
+  `pytest.importorskip(...)`, so the base suite stays green without the heavy deps.
 - Include a **verification step** for non-trivial work (run the suite, check numerically).
 - Keep eval/LLM-behavior tests (promptfoo) separate from deterministic pytest.
 
 ## Scope & process
 
-- **Keep it minimal. Cut scope ruthlessly.** Maintain an explicit "not in v1" list.
+- **Keep it minimal. Cut scope ruthlessly.** Maintain an explicit **"not yet" list per
+  layer** (in `docs/`), not a single frozen "v1" list — the project moves, the list moves
+  with it.
 - Prefer the **standard tools of a framework** over custom mechanics (e.g. plain MCP
   primitives; `server.py`, no `mcp_` prefixes).
 - **Comments explain the non-obvious** (why a value, why a formula). No leftover
   `#Q` scratch notes.
+
+## README & docs discipline
+
+- **The README describes what the project IS right now** — the current shipped product —
+  and stays small. It is not a roadmap and not a wishlist. When the build changes, update
+  the README to the new current state; the project grows by evolution, so the README is
+  rewritten to match reality, never accreted.
+- **Vision, architecture, and roadmap live in `docs/`**, not the README. The README may
+  point to `docs/` for direction in one line, no more.
+- Describe the current solution plainly (today: closed-form, deterministic A/B models)
+  without making any one property the headline — it will change as backends are added.
 
 ## Communication style
 

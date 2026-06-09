@@ -1,15 +1,12 @@
 # Experimentation Toolbox
 
-Bayesian A/B test evaluation as a standard MCP server. Data in, statistics +
-interpreted result out. Works with any MCP-capable model.
+Bayesian experiment evaluation as a standard MCP server. Data in, statistics +
+interpreted result out. Works with any MCP-capable model. Built as decision
+support for **product analysts**, not statisticians.
 
-## Structure
-
-- `experimentation/`
-  - `bayesian_ab_models.py` — three conjugate Bayesian models (closed-form, deterministic)
-  - `tools.py` — three explicit actions (one function = one scenario = one tool)
-  - `server.py` — MCP server exposing 3 tools
-- `evals/` — promptfoo-based evaluation suite
+Today it evaluates A/B tests with three closed-form (deterministic) Bayesian
+models. It is evolving toward broader experiment support — see [`docs/`](docs/)
+for the architecture and roadmap.
 
 ## Models
 
@@ -17,28 +14,35 @@ interpreted result out. Works with any MCP-capable model.
 - `ab_test_counts` — count data / rate → Gamma-Poisson
 - `ab_test_continuous` — continuous → Normal (reference prior)
 
+Output, same for all three: P(B > A), expected uplift + credible interval,
+expected loss.
+
+## Structure
+
+- `experimentation/` — `bayesian_ab_models.py` (core), `tools.py` (actions),
+  `server.py` (MCP server)
+- `evals/` — promptfoo-based evaluation suite
+- `docs/` — architecture, signature model, roadmap
+
 ## Start
 
 ```
-pip install mcp scipy numpy
+pip install mcp scipy numpy pydantic
 python -m experimentation.server      # stdio
 ```
 
 ## Evals (dev)
 
-End-to-end evals verify that an LLM picks the right tool and reaches the right
-conclusion. Powered by [promptfoo](https://promptfoo.dev/) with
-[Mistral](https://mistral.ai/) (`mistral-small-latest`) as both the tool-calling
-model and the grader — fast, multilingual, great tool-use support, and easy on
-the wallet for iterative eval runs.
+End-to-end evals check that an LLM picks the right tool and reaches the right
+conclusion, complementing `pytest` (which checks the computation). Powered by
+[promptfoo](https://promptfoo.dev/) with Mistral as tool-caller and grader.
 
 ```
 npx promptfoo@latest eval -c evals/promptfooconfig.yaml --env-file .env
 npx promptfoo@latest view
 ```
 
-Requires Node ≤ 24 and a `MISTRAL_API_KEY` in `.env`
-([console.mistral.ai](https://console.mistral.ai/)).
+Requires Node ≤ 24 and a `MISTRAL_API_KEY` in `.env`.
 
 ## License
 

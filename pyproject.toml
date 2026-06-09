@@ -5,6 +5,11 @@ description = "Bayesian A/B test evaluation as an MCP server"
 requires-python = ">=3.11"
 dependencies = ["numpy", "scipy", "pydantic", "mcp"]
 
+[project.optional-dependencies]
+# quasi-experimentation backend (Difference-in-Differences); pulls pymc/pytensor.
+# Lazy-imported in quasi_models, so the base install and base tests never need it.
+quasi = ["causalpy"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
