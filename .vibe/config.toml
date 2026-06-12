@@ -1,0 +1,11 @@
+[[mcp.servers]]
+name = "experimentation"
+command = "/usr/bin/env"
+args = [
+  "PYTHONPATH=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox",
+  "EXPERIMENTATION_DB=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox/experimentation-vibe.db",
+  "/Users/andreasadlichhammer/miniconda3/envs/experimentation/bin/python",
+  "-m",
+  "experimentation.server"
+]
+cwd = "/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox"

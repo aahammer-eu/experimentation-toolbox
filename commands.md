@@ -1,1 +1,0 @@
-npx promptfoo@latest eval -c promptfooconfig.yaml --env-file .env

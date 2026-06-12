@@ -23,3 +23,5 @@ node_modules/
 *.tar.bz2
 
 docs/
+promptfoo-eval.db
+evals/results.json

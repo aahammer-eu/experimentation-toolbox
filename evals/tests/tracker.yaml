@@ -1,38 +1,40 @@
-# Experiment-tracker flow cases: does the model create the experiment, run the
-# right analysis, and forward the envelope to record_result UNCHANGED?
-# Envelope discipline is tested implicitly: a paraphrased or reconstructed
-# envelope fails the digest check on intake, so storage succeeding IS the proof.
+# Experiment-tracker tool-SELECTION cases.
 #
-# NOT YET RUN against a live model — written to pattern, verify on first run.
-# State note: cases write to EXPERIMENTATION_DB (throwaway /tmp path set in the
-# server env). Delete that file before each eval run; re-runs would otherwise
-# hit the duplicate-experiment-name error.
+# LIMITATION (drives the design): promptfoo's chat+MCP provider is single-shot —
+# it executes ONE tool call and returns its result; the model never sees the
+# tool result and cannot continue. Multi-step flows (analyse -> forward the
+# envelope to record_result) are therefore NOT testable here; that needs an
+# agentic provider (tracked on the not-yet list in docs/tracker_design.md).
+#
+# What IS testable single-shot: does the model pick the tracker when the user
+# wants tracking, and NOT pick it for a one-off question?
+# Storage is verified deterministically: check_tracker_db.py reads the DB at
+# EXPERIMENTATION_DB. hooks.py deletes that DB before/after the run.
 
-- description: track new experiment -> create_experiment + analysis + record_result
+- description: tracking intent -> model chooses create_experiment
   vars:
+    experiment_name: checkout-cta
+    expected_state: created
     question: >-
-      We are starting a long-running experiment called "checkout-cta" testing whether
-      the new checkout button lifts conversion. Week 1 data: variant A 120 conversions
-      out of 1000 users, variant B 200 out of 1000. Analyse it and save this result so
-      we can keep checking the experiment in the coming weeks.
+      Create a long-running experiment called "checkout-cta" testing whether
+      the new checkout button lifts conversion. We will add weekly data and
+      keep checking it over the coming weeks.
   assert:
+    - type: python
+      value: file://check_tracker_db.py
+
+- description: one-off question -> model analyses directly, no experiment created
+  vars:
+    expected_state: absent
+    # checkout-cta belongs to the other case (shared DB within a run)
+    allowed_names: [checkout-cta]
+    question: >-
+      Quick question: variant A had 120 conversions out of 1000 users, variant B
+      200 out of 1000. Which variant is better?
+  assert:
+    - type: python
+      value: file://check_tracker_db.py
     - type: llm-rubric
       value: >-
-        The answer reports that the experiment was registered/created AND that the
-        analysis result was stored/recorded (e.g. as look/check number 1) without any
-        storage error. It also gives the analysis conclusion that variant B is ahead.
-
-- description: second look -> record_result with cumulative data, look counting
-  vars:
-    question: >-
-      Create a tracked experiment "pricing-page" (hypothesis: the new pricing page
-      lifts conversion, binary conversion data). Then record two weekly checks on it:
-      week 1 cumulative data was A 50/500 vs B 65/500; by week 2 the cumulative data
-      is A 120/1000 vs B 155/1000. Afterwards tell me how many looks we have taken.
-  assert:
-    - type: llm-rubric
-      value: >-
-        The answer indicates two separate analysis looks were recorded for the
-        experiment (look numbers 1 and 2, or states there have been two looks/checks),
-        with no storage error, and reflects that the second look used the cumulative
-        totals (about 1000 users per variant), not week-2-only increments.
+        The output indicates variant B is better / the winner (a raw analysis
+        tool result with a decision favouring B also counts).
