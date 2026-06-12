@@ -6,7 +6,8 @@ dependencies:
   - numpy
   - scipy
   - pydantic
-  - pytest
-  - mcp
-  # backend for the quasi-experimentation tools (DiD); pulls pymc/pytensor/arviz
   - causalpy
+  - mcp
+  # dev dependencies
+  - pytest
+  - ruff

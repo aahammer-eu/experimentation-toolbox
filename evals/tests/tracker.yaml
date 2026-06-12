@@ -1,0 +1,38 @@
+# Experiment-tracker flow cases: does the model create the experiment, run the
+# right analysis, and forward the envelope to record_result UNCHANGED?
+# Envelope discipline is tested implicitly: a paraphrased or reconstructed
+# envelope fails the digest check on intake, so storage succeeding IS the proof.
+#
+# NOT YET RUN against a live model — written to pattern, verify on first run.
+# State note: cases write to EXPERIMENTATION_DB (throwaway /tmp path set in the
+# server env). Delete that file before each eval run; re-runs would otherwise
+# hit the duplicate-experiment-name error.
+
+- description: track new experiment -> create_experiment + analysis + record_result
+  vars:
+    question: >-
+      We are starting a long-running experiment called "checkout-cta" testing whether
+      the new checkout button lifts conversion. Week 1 data: variant A 120 conversions
+      out of 1000 users, variant B 200 out of 1000. Analyse it and save this result so
+      we can keep checking the experiment in the coming weeks.
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer reports that the experiment was registered/created AND that the
+        analysis result was stored/recorded (e.g. as look/check number 1) without any
+        storage error. It also gives the analysis conclusion that variant B is ahead.
+
+- description: second look -> record_result with cumulative data, look counting
+  vars:
+    question: >-
+      Create a tracked experiment "pricing-page" (hypothesis: the new pricing page
+      lifts conversion, binary conversion data). Then record two weekly checks on it:
+      week 1 cumulative data was A 50/500 vs B 65/500; by week 2 the cumulative data
+      is A 120/1000 vs B 155/1000. Afterwards tell me how many looks we have taken.
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer indicates two separate analysis looks were recorded for the
+        experiment (look numbers 1 and 2, or states there have been two looks/checks),
+        with no storage error, and reflects that the second look used the cumulative
+        totals (about 1000 users per variant), not week-2-only increments.

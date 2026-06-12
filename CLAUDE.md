@@ -18,7 +18,7 @@ core discipline — pure, no AI, no state, decides nothing — as the surface wi
 
 - **Probabilistic** — PyMC backend for non-conjugate models (beyond the conjugate MVP).
 - **Quasi-experimentation** — causal estimators (DiD via CausalPy) for non-randomized data.
-- **Statefulness** — a separate experiment tracker (own API + storage).
+- **Statefulness** — a separate experiment tracker (own API + storage). *v1 shipped.*
 - **Agent guidance** — signature resolution, assumption tracing, guided flow.
 
 Status (shipped vs next vs roadmap) is tracked in `README.md` and `docs/`. When you
@@ -93,12 +93,23 @@ Each layer has one responsibility; do not let them bleed.
   imported inside the tool, so launching the base server and running the base test
   suite never require them.
 
-## State (roadmap)
+## State (tracker — v1 shipped)
 
-- The experiment tracker is a **separate component** with its own API + storage. It
-  never lives in the pure core or the stats server.
-- **Store inputs, not just outputs.** Persist data + model choice + priors so any result
-  can be re-derived deterministically; treat stored results as cache.
+- The experiment tracker is a **separate component** with its own API + storage
+  (`tracker_store.py` storage layer + `tracker_tools.py` actions, SQLite via stdlib).
+  It never lives in the pure core. It is mounted into the **same MCP server** for now;
+  the separate deployable stays on the roadmap.
+- **The tracker never computes statistics and never aggregates.** Analysis happens in
+  the analysis tools; each recorded look is a self-contained snapshot of
+  cumulative-to-date inputs supplied by the agent.
+- **Results enter storage only via sealed envelopes** (`envelope.py`): canonical JSON +
+  SHA-256 + base64, emitted by every analysis tool, verified on intake. The agent
+  forwards the envelope as one opaque string — transcription errors fail detectably.
+- **Store inputs, not just outputs.** Persist data + model choice + priors + library
+  versions so any result can be re-derived; treat stored results as auditable cache.
+- **DB path is explicit** (`EXPERIMENTATION_DB`, default
+  `~/.experimentation-toolbox/experiments.db`) — stdio servers have no reliable cwd.
+  Tracker tests override it via `monkeypatch` + `tmp_path` (autouse fixture).
 
 ## Agent guidance (roadmap)
 

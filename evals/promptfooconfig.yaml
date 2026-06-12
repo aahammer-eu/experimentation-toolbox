@@ -16,6 +16,10 @@ providers:
           command: /usr/bin/env
           args:
             - PYTHONPATH=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox
+            # Throwaway DB for eval runs — never the real tracker store.
+            # Delete it before each run: tracker cases re-create the same
+            # experiment names and would hit the duplicate-name error.
+            - EXPERIMENTATION_DB=/tmp/experimentation-evals.db
             - /Users/andreasadlichhammer/miniconda3/envs/experimentation/bin/python
             - -m
             - experimentation.server
@@ -36,3 +40,4 @@ defaultTest:
 tests:
   - file://tests/bayesian_ab.yaml   # three randomized A/B cases
   - file://tests/quasi.yaml         # two quasi-experimental DiD cases
+  - file://tests/tracker.yaml       # experiment-tracker flow cases
