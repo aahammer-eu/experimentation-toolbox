@@ -18,7 +18,6 @@ def test_full_history_in_recorded_order():
     assert experiment['looks'][0]['inputs']['successes_a'] == 10
     assert experiment['looks'][1]['inputs']['trials_a'] == 300
     assert 'p_b_beats_a' in experiment['looks'][0]['result']
-    assert 'numpy' in experiment['looks'][0]['environment']
 
 
 def test_unknown_name_raises():

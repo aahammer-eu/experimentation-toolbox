@@ -1,7 +1,7 @@
 """Verifiable result envelopes.
 
 An envelope is one opaque base64 string carrying canonical JSON of
-{tool, inputs, result, library_versions, created_at} plus a SHA-256 digest.
+{tool, inputs, result, created_at} plus a SHA-256 digest.
 Analysis tools seal one on every call; the tracker opens and verifies it on
 record. The opaque-atomic-string form exists so an agent forwards it wholesale —
 transcription either survives completely or fails detectably at the digest check.
@@ -15,7 +15,6 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from importlib import metadata
 
 
 class EnvelopeError(ValueError):
@@ -27,21 +26,7 @@ class EnvelopePayload:
     tool: str
     inputs: dict
     result: dict
-    library_versions: dict
     created_at: str  # ISO 8601 UTC
-
-
-_VERSIONED_PACKAGES = ('numpy', 'scipy')
-
-
-def _library_versions() -> dict:
-    versions = {}
-    for package_name in _VERSIONED_PACKAGES:
-        try:
-            versions[package_name] = metadata.version(package_name)
-        except metadata.PackageNotFoundError:
-            versions[package_name] = None
-    return versions
 
 
 def _canonical_json(payload: dict) -> str:
@@ -55,7 +40,6 @@ def seal(tool: str, inputs: dict, result: dict) -> str:
         'tool': tool,
         'inputs': inputs,
         'result': result,
-        'library_versions': _library_versions(),
         'created_at': datetime.now(UTC).isoformat(timespec='seconds'),
     }
     canonical_payload = _canonical_json(payload)
@@ -101,7 +85,6 @@ def open_envelope(envelope: str) -> EnvelopePayload:
             tool=payload['tool'],
             inputs=payload['inputs'],
             result=payload['result'],
-            library_versions=payload['library_versions'],
             created_at=payload['created_at'],
         )
     except (KeyError, TypeError) as field_error:

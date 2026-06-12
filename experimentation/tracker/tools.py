@@ -59,7 +59,6 @@ def record_result(
         experiment_name=experiment_name,
         inputs_json=json.dumps(payload.inputs),
         result_json=json.dumps(payload.result),
-        environment_json=json.dumps(payload.library_versions),
         note=note,
     )
     return {
@@ -81,7 +80,6 @@ def get_experiment(name: ExperimentName) -> dict:
                 'look_number': run.look_number,
                 'inputs': json.loads(run.inputs_json),
                 'result': json.loads(run.result_json),
-                'environment': json.loads(run.environment_json),
                 'note': run.note,
                 'recorded_at': run.recorded_at,
             }

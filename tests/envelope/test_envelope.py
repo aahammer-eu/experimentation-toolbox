@@ -14,7 +14,6 @@ def test_seal_open_round_trip():
     assert payload.tool == 'ab_test_binary'
     assert payload.inputs == {'successes_a': 120, 'trials_a': 1000}
     assert payload.result == {'p_b_beats_a': 0.91}
-    assert 'numpy' in payload.library_versions
     assert payload.created_at  # ISO timestamp present
 
 

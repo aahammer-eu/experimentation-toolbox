@@ -47,7 +47,6 @@ class AnalysisRunRecord:
     look_number: int
     inputs_json: str
     result_json: str
-    environment_json: str
     note: str | None
     recorded_at: str  # ISO 8601 UTC
 
@@ -84,7 +83,6 @@ def _create_schema(connection: sqlite3.Connection) -> None:
             experiment_id     INTEGER NOT NULL REFERENCES experiment(experiment_id),
             inputs_json       TEXT NOT NULL,
             result_json       TEXT NOT NULL,
-            environment_json  TEXT NOT NULL,
             note              TEXT,
             recorded_at       TEXT NOT NULL
         );
@@ -129,7 +127,6 @@ def insert_analysis_run(
     experiment_name: str,
     inputs_json: str,
     result_json: str,
-    environment_json: str,
     note: str | None,
 ) -> AnalysisRunRecord:
     with _connect() as connection:
@@ -137,12 +134,11 @@ def insert_analysis_run(
         recorded_at = _utc_now()
         connection.execute(
             'INSERT INTO analysis_run (experiment_id, inputs_json, result_json, '
-            'environment_json, note, recorded_at) VALUES (?, ?, ?, ?, ?, ?)',
+            'note, recorded_at) VALUES (?, ?, ?, ?, ?)',
             (
                 experiment_id,
                 inputs_json,
                 result_json,
-                environment_json,
                 note,
                 recorded_at,
             ),
@@ -156,7 +152,6 @@ def insert_analysis_run(
             look_number,
             inputs_json,
             result_json,
-            environment_json,
             note,
             recorded_at,
         )
@@ -181,7 +176,6 @@ def select_experiment(name: str) -> tuple[ExperimentRecord, list[AnalysisRunReco
                 look_number=row_index + 1,
                 inputs_json=run_row['inputs_json'],
                 result_json=run_row['result_json'],
-                environment_json=run_row['environment_json'],
                 note=run_row['note'],
                 recorded_at=run_row['recorded_at'],
             )

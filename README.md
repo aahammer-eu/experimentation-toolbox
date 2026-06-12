@@ -29,7 +29,7 @@ Store experiments and peek at them over time. SQLite (stdlib), path via
 
 - `create_experiment` — register a name + hypothesis, pinned to one analysis tool
 - `record_result` — forward an analysis `envelope`; verified on intake, stored
-  as the next numbered look (inputs + result + library versions)
+  as the next numbered look (inputs + result)
 - `get_experiment` / `list_experiments` — history and overview
 
 The tracker stores and retrieves; it never computes statistics. Results stay
