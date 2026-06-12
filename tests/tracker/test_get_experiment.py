@@ -2,16 +2,17 @@
 
 import pytest
 
-from experimentation import tools, tracker_tools
-from experimentation.tracker_store import ExperimentNotFoundError
+from experimentation.bayesian_ab import tools
+from experimentation.tracker import tools as tracker_tools
+from experimentation.tracker.store import ExperimentNotFoundError
 
 
 def test_full_history_in_recorded_order():
-    tracker_tools.create_experiment('exp', 'h', 'ab_test_binary')
-    tracker_tools.record_result('exp', tools.ab_test_binary(10, 100, 20, 100)['envelope'], note='first')
-    tracker_tools.record_result('exp', tools.ab_test_binary(30, 300, 55, 300)['envelope'], note='second')
-    experiment = tracker_tools.get_experiment('exp')
-    assert experiment['name'] == 'exp'
+    tracker_tools.create_experiment('exp-history', 'h', 'ab_test_binary')
+    tracker_tools.record_result('exp-history', tools.ab_test_binary(10, 100, 20, 100)['envelope'], note='first')
+    tracker_tools.record_result('exp-history', tools.ab_test_binary(30, 300, 55, 300)['envelope'], note='second')
+    experiment = tracker_tools.get_experiment('exp-history')
+    assert experiment['name'] == 'exp-history'
     assert [look['note'] for look in experiment['looks']] == ['first', 'second']
     assert [look['look_number'] for look in experiment['looks']] == [1, 2]
     assert experiment['looks'][0]['inputs']['successes_a'] == 10
@@ -22,9 +23,9 @@ def test_full_history_in_recorded_order():
 
 def test_unknown_name_raises():
     with pytest.raises(ExperimentNotFoundError):
-        tracker_tools.get_experiment('missing')
+        tracker_tools.get_experiment('missing-experiment')
 
 
 def test_experiment_without_looks():
-    tracker_tools.create_experiment('fresh', 'h', 'ab_test_counts')
-    assert tracker_tools.get_experiment('fresh')['looks'] == []
+    tracker_tools.create_experiment('fresh-experiment', 'h', 'ab_test_counts')
+    assert tracker_tools.get_experiment('fresh-experiment')['looks'] == []

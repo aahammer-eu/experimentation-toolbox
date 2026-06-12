@@ -64,6 +64,13 @@ def seal(tool: str, inputs: dict, result: dict) -> str:
     return base64.b64encode(wrapper.encode('utf-8')).decode('ascii')
 
 
+def attach_envelope(tool_name: str, tool_inputs: dict, result: dict) -> dict:
+    """Seal and attach the envelope to an analysis result (shared by all tool modules)."""
+    # Seal BEFORE attaching: the envelope's result must not contain the envelope.
+    result['envelope'] = seal(tool_name, tool_inputs, result)
+    return result
+
+
 def open_envelope(envelope: str) -> EnvelopePayload:
     """Decode and verify an envelope; raise EnvelopeError on any corruption."""
     try:

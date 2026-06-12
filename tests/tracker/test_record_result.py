@@ -2,9 +2,10 @@
 
 import pytest
 
-from experimentation import tools, tracker_tools
+from experimentation.bayesian_ab import tools
 from experimentation.envelope import EnvelopeError
-from experimentation.tracker_store import ExperimentNotFoundError
+from experimentation.tracker import tools as tracker_tools
+from experimentation.tracker.store import ExperimentNotFoundError
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ def test_record_increments_look_number(binary_experiment):
 def test_unknown_experiment_raises():
     analysis = tools.ab_test_binary(120, 1000, 150, 1000)
     with pytest.raises(ExperimentNotFoundError):
-        tracker_tools.record_result('never-created', analysis['envelope'])
+        tracker_tools.record_result('never-created-exp', analysis['envelope'])
 
 
 def test_corrupted_envelope_raises(binary_experiment):

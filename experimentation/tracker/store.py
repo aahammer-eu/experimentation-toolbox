@@ -2,7 +2,7 @@
 
 SQLite (stdlib) persistence for experiments and their analysis looks. Knows no
 statistics and never opens envelopes; it stores and retrieves verified content
-handed down from the action layer (`tracker_tools`).
+handed down from the action layer (`tracker.tools`).
 
 DB path resolution: env var EXPERIMENTATION_DB, else
 ~/.experimentation-toolbox/experiments.db (directory created on first use) —

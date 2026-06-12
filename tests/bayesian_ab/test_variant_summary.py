@@ -1,6 +1,6 @@
 """Tests for the uniform VariantSummary structure in the output of all tools."""
 
-from experimentation import tools
+from experimentation.bayesian_ab import tools
 
 SUMMARY_FIELDS = {'point_estimate', 'sample_size', 'exposure', 'dispersion'}
 

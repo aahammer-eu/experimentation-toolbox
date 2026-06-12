@@ -2,8 +2,8 @@
 
 import pytest
 
-from experimentation import tracker_tools
-from experimentation.tracker_store import DuplicateExperimentError
+from experimentation.tracker import tools as tracker_tools
+from experimentation.tracker.store import DuplicateExperimentError
 
 
 def test_create_returns_record():
@@ -14,9 +14,9 @@ def test_create_returns_record():
 
 
 def test_duplicate_name_raises():
-    tracker_tools.create_experiment('dup', 'h', 'ab_test_binary')
+    tracker_tools.create_experiment('duplicate-name', 'h', 'ab_test_binary')
     with pytest.raises(DuplicateExperimentError):
-        tracker_tools.create_experiment('dup', 'other', 'ab_test_counts')
+        tracker_tools.create_experiment('duplicate-name', 'other', 'ab_test_counts')
 
 
 def test_empty_name_raises():
@@ -26,4 +26,4 @@ def test_empty_name_raises():
 
 def test_unknown_tool_raises():
     with pytest.raises(ValueError):
-        tracker_tools.create_experiment('x', 'h', 'linear_regression')
+        tracker_tools.create_experiment('unknown-tool-exp', 'h', 'linear_regression')

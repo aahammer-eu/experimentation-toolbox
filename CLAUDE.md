@@ -64,25 +64,31 @@ Each layer has one responsibility; do not let them bleed.
 
 ## Architecture rules
 
-- **Tools are the public access layer.** Mirroring effort in the server is accepted;
-  less strict signatures and documentation toward the tool implementations is OK.
+- **Tools are the public access layer; the server registers them directly.**
+  `server.py` is pure registration (`mcp.tool()(tools.x)`) — no wrapper functions,
+  no mirrored signatures or docstrings. Name, signature, type constraints, and the
+  agent-facing docstring are read from the action layer, the single source of truth.
 - **Statistical core (manifold).** The math is tested and decides nothing on its own.
   Keep parsing, formatting, and dispatch out of the core. The conjugate models are
   deterministic/closed-form; PyMC and causal backends are reproducible under a fixed seed,
   not closed-form — they still belong in the core (pure, stateless, decide nothing), and
   their tests assert within tolerance / under a seed rather than exact equality.
 - **Docstrings live in one layer; the core stays slim.** Core/model functions get a
-  one-or-two-line docstring on the model/math only (like `beta_binomial`). User-facing
-  input and usage documentation belongs in the action layer and the MCP server, and is
-  not duplicated down into the core. Non-obvious implementation notes in the core go in
-  inline comments, not the docstring.
+  one-or-two-line docstring on the model/math only (like `beta_binomial`). The
+  agent-facing usage documentation ("use when / do NOT use when", input semantics)
+  lives on the action-layer functions — it becomes the MCP tool description via
+  direct registration — and is not duplicated down into the core or up into the
+  server. Non-obvious implementation notes in the core go in inline comments, not
+  the docstring.
 - **Deterministic helpers return facts + violations; they don't make the decision.**
   Use them only where they are easy and testable.
 - **One function per scenario, one full signature per function.** No generic dispatcher,
   no `model` string + loose `data` dict, no `dataset`-name-or-`data`-dict dual input.
-- **New estimator families get their own modules**, mirroring the core/action split
-  (e.g. `quasi_models.py` + `quasi_tools.py`), not new functions bolted into the A/B
-  files.
+- **New estimator families get their own subpackage**, mirroring the core/action split
+  (e.g. `quasi/models.py` + `quasi/tools.py`, like `bayesian_ab/` and `tracker/`), not
+  new functions bolted into existing files. Shared, family-neutral modules
+  (`envelope.py`, `types.py`, `server.py`) stay top-level. `tests/` mirrors the same
+  family layout.
 
 ## Dependencies
 
@@ -96,7 +102,7 @@ Each layer has one responsibility; do not let them bleed.
 ## State (tracker — v1 shipped)
 
 - The experiment tracker is a **separate component** with its own API + storage
-  (`tracker_store.py` storage layer + `tracker_tools.py` actions, SQLite via stdlib).
+  (`tracker/store.py` storage layer + `tracker/tools.py` actions, SQLite via stdlib).
   It never lives in the pure core. It is mounted into the **same MCP server** for now;
   the separate deployable stays on the roadmap.
 - **The tracker never computes statistics and never aggregates.** Analysis happens in

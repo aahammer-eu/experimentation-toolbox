@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip('causalpy')
 
-from experimentation import tools
+from experimentation.quasi import tools
 
 # A clean 2x2 panel with a known DiD effect of +5:
 # control trend +2 (10 -> 12), treated change +7 (10 -> 17) -> effect = 7 - 2 = 5.

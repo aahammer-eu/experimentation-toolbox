@@ -38,9 +38,9 @@ result.
 
 ## Structure
 
-- `experimentation/` — `bayesian_ab_models.py` + `quasi_models.py` (core),
-  `tools.py` (actions), `envelope.py` (sealed results),
-  `tracker_store.py` + `tracker_tools.py` (tracker), `server.py` (MCP server)
+- `experimentation/` — one subpackage per family, each with `models.py` (core) +
+  `tools.py` (actions): `bayesian_ab/`, `quasi/`, `tracker/` (`store.py` + `tools.py`).
+  Shared top-level: `envelope.py` (sealed results), `types.py`, `server.py` (MCP server)
 - `evals/` — promptfoo-based evaluation suite
 - `docs/` — architecture, signature model, roadmap
 

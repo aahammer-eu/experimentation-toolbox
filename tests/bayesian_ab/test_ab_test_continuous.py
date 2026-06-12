@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from experimentation import tools
+from experimentation.bayesian_ab import tools
 
 
 def draw_normal_values(mean, standard_deviation=3.0, sample_size=200, seed=1):

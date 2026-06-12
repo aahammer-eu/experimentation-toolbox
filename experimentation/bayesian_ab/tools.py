@@ -6,7 +6,7 @@ Cross-field invariants (e.g. successes <= trials) are checked in the function bo
 
 Data in -> statistics + decision out.
 
-Bayesian A/B test functions and Quasi-experimental actions combined in one module.
+Bayesian A/B test actions (randomized experiments).
 """
 
 from dataclasses import asdict
@@ -19,21 +19,13 @@ from pydantic import (
     validate_call,
 )
 
-from .bayesian_ab_models import (
+from ..envelope import attach_envelope
+from ..types import DecisionThreshold, ObservationList
+from .models import (
     VariantComparison,
     beta_binomial,
     gamma_poisson,
     normal,
-)
-from .envelope import seal
-from .quasi_models import difference_in_differences
-from .types import (
-    DecisionThreshold,
-    GroupList,
-    ObservationList,
-    OutcomeList,
-    PostTreatmentList,
-    SignificanceLevel,
 )
 
 
@@ -51,12 +43,6 @@ def _decide(comparison: VariantComparison, decision_threshold: float) -> dict:
         'p_b_beats_a': comparison.p_b_beats_a,
     }
     return comparison_dict
-
-
-def _with_envelope(tool_name: str, tool_inputs: dict, result: dict) -> dict:
-    # Seal BEFORE attaching: the envelope's result must not contain the envelope.
-    result['envelope'] = seal(tool_name, tool_inputs, result)
-    return result
 
 
 @validate_call
@@ -85,7 +71,7 @@ def ab_test_binary(
         prior_a=(prior_a_alpha, prior_a_beta),
         prior_b=(prior_b_alpha, prior_b_beta),
     )
-    return _with_envelope(
+    return attach_envelope(
         'ab_test_binary',
         {
             'successes_a': successes_a,
@@ -127,7 +113,7 @@ def ab_test_counts(
         prior_a=(prior_a_shape, prior_a_rate),
         prior_b=(prior_b_shape, prior_b_rate),
     )
-    return _with_envelope(
+    return attach_envelope(
         'ab_test_counts',
         {
             'count_a': count_a,
@@ -155,7 +141,7 @@ def ab_test_continuous(
     result matches the frequentist Welch comparison. Choose for real-valued
     measurements per unit."""
     comparison = normal(values_a, values_b)
-    return _with_envelope(
+    return attach_envelope(
         'ab_test_continuous',
         {
             'values_a': values_a,
@@ -163,66 +149,4 @@ def ab_test_continuous(
             'decision_threshold': decision_threshold,
         },
         _decide(comparison, decision_threshold),
-    )
-
-
-def _decide_quasi(effect, alpha: float) -> dict:
-    lower, upper = effect.ci
-    significant = lower > 0.0 or upper < 0.0  # the (1 - alpha) CI excludes zero
-    if not significant:
-        direction = None
-    elif effect.att > 0.0:
-        direction = 'increase'
-    else:
-        direction = 'decrease'
-    result = asdict(effect)
-    result['ci'] = [lower, upper]
-    result['decision'] = {
-        'significant': significant,
-        'direction': direction,
-        'alpha': alpha,
-    }
-    return result
-
-
-@validate_call
-def did_analysis(
-    outcome: OutcomeList,
-    group: GroupList,
-    post_treatment: PostTreatmentList,
-    alpha: SignificanceLevel = 0.05,
-) -> dict:
-    """Difference-in-Differences for a QUASI-experiment (no randomization, OLS).
-
-    Choose when a treatment group and a control group are each observed BEFORE and
-    AFTER an intervention. Do NOT choose for a randomized A/B test — use the
-    ab_test_* tools. Two-group pre/post panel as parallel rows: `outcome` (measured
-    value), `group` (0 = control, 1 = treated), `post_treatment` (False = before,
-    True = after). Returns the treatment effect, its (1 - alpha) confidence
-    interval, the p-value, and a decision (significant if the interval excludes
-    zero)."""
-
-    if not (len(outcome) == len(group) == len(post_treatment)):
-        raise ValueError('outcome, group and post_treatment must have equal length.')
-    if set(group) != {0, 1}:
-        raise ValueError('group must be dummy coded with both 0 (control) and 1 (treated) present.')
-    if set(post_treatment) != {False, True}:
-        raise ValueError('post_treatment must contain both pre (False) and post (True) observations.')
-    populated_cells = {(g, p) for g, p in zip(group, post_treatment, strict=True)}
-    if len(populated_cells) != 4:
-        raise ValueError(
-            'Each (group, period) cell must have at least one observation '
-            '(a complete 2x2 design); otherwise the DiD effect is unidentified.'
-        )
-
-    effect = difference_in_differences(outcome, group, post_treatment, alpha=alpha)
-    return _with_envelope(
-        'did_analysis',
-        {
-            'outcome': outcome,
-            'group': group,
-            'post_treatment': post_treatment,
-            'alpha': alpha,
-        },
-        _decide_quasi(effect, alpha),
     )

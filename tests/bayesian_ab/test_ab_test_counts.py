@@ -2,7 +2,7 @@
 
 import pytest
 
-from experimentation import tools
+from experimentation.bayesian_ab import tools
 
 
 def test_output_structure():
