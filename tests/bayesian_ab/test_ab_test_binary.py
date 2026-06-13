@@ -53,12 +53,3 @@ def test_rejects_invalid_input():
         tools.ab_test_binary(-1, 1000, 150, 1000)  # negative successes
     with pytest.raises(ValueError):
         tools.ab_test_binary(2000, 1000, 150, 1000)  # successes > trials
-
-
-def test_envelope_present_and_opens():
-    from experimentation.envelope import open_envelope
-
-    comparison = tools.ab_test_binary(120, 1000, 150, 1000)
-    payload = open_envelope(comparison['envelope'])
-    assert payload.tool == 'ab_test_binary'
-    assert payload.inputs['trials_a'] == 1000

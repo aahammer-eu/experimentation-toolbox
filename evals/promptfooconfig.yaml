@@ -16,10 +16,6 @@ providers:
           command: /usr/bin/env
           args:
             - PYTHONPATH=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox
-            # Throwaway DB for eval runs — never the real tracker store.
-            # Must match EXPERIMENTATION_DB in evals/.env (hooks.py deletes it
-            # before/after the run; check_tracker_db.py asserts against it).
-            - EXPERIMENTATION_DB=/Users/andreasadlichhammer/projects/20260603_experimentation_toolbox/promptfoo-eval.db
             - /Users/andreasadlichhammer/miniconda3/envs/experimentation/bin/python
             - -m
             - experimentation.server
@@ -28,10 +24,6 @@ providers:
 
 prompts:
   - "{{question}}"
-
-# Fresh throwaway tracker DB around each run (delete beforeAll/afterAll).
-extensions:
-  - file://hooks.py:extension_hook
 
 defaultTest:
   options:
@@ -44,4 +36,3 @@ defaultTest:
 tests:
   - file://tests/bayesian_ab.yaml # three randomized A/B cases
   - file://tests/quasi.yaml # two quasi-experimental DiD cases
-  - file://tests/tracker.yaml # experiment-tracker flow cases

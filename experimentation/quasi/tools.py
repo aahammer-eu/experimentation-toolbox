@@ -9,7 +9,6 @@ from dataclasses import asdict
 
 from pydantic import validate_call
 
-from ..envelope import attach_envelope
 from ..types import (
     GroupList,
     OutcomeList,
@@ -69,13 +68,4 @@ def did_analysis(
         )
 
     effect = difference_in_differences(outcome, group, post_treatment, alpha=alpha)
-    return attach_envelope(
-        'did_analysis',
-        {
-            'outcome': outcome,
-            'group': group,
-            'post_treatment': post_treatment,
-            'alpha': alpha,
-        },
-        _decide_quasi(effect, alpha),
-    )
+    return _decide_quasi(effect, alpha)

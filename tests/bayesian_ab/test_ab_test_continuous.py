@@ -42,12 +42,3 @@ def test_determinism():
 def test_too_few_values_raises():
     with pytest.raises(ValueError):
         tools.ab_test_continuous([1.0], [1.0, 2.0])
-
-
-def test_envelope_present_and_opens():
-    from experimentation.envelope import open_envelope
-
-    comparison = tools.ab_test_continuous([1.0, 2.0, 3.0], [2.0, 3.0, 4.0])
-    payload = open_envelope(comparison['envelope'])
-    assert payload.tool == 'ab_test_continuous'
-    assert payload.inputs['values_a'] == [1.0, 2.0, 3.0]

@@ -40,12 +40,3 @@ def test_rejects_invalid_input():
         tools.ab_test_counts(300, 0, 350, 1000)  # exposure must be > 0
     with pytest.raises(ValueError):
         tools.ab_test_counts(-5, 1000, 350, 1000)  # negative counts
-
-
-def test_envelope_present_and_opens():
-    from experimentation.envelope import open_envelope
-
-    comparison = tools.ab_test_counts(50, 100.0, 70, 100.0)
-    payload = open_envelope(comparison['envelope'])
-    assert payload.tool == 'ab_test_counts'
-    assert payload.inputs['exposure_a'] == 100.0

@@ -98,12 +98,3 @@ def test_rejects_incomplete_2x2():
     with pytest.raises(ValueError):
         # control only observed pre, treated only observed post -> two cells empty
         tools.did_analysis([1.0, 2.0, 3.0, 4.0], [0, 0, 1, 1], [False, False, True, True])
-
-
-def test_envelope_present_and_opens():
-    from experimentation.envelope import open_envelope
-
-    effect = tools.did_analysis(_OUTCOME_EFFECT, _GROUP, _POST)
-    payload = open_envelope(effect['envelope'])
-    assert payload.tool == 'did_analysis'
-    assert payload.inputs['outcome'] == list(_OUTCOME_EFFECT)

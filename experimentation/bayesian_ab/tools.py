@@ -19,7 +19,6 @@ from pydantic import (
     validate_call,
 )
 
-from ..envelope import attach_envelope
 from ..types import DecisionThreshold, ObservationList
 from .models import (
     VariantComparison,
@@ -71,21 +70,7 @@ def ab_test_binary(
         prior_a=(prior_a_alpha, prior_a_beta),
         prior_b=(prior_b_alpha, prior_b_beta),
     )
-    return attach_envelope(
-        'ab_test_binary',
-        {
-            'successes_a': successes_a,
-            'trials_a': trials_a,
-            'successes_b': successes_b,
-            'trials_b': trials_b,
-            'prior_a_alpha': prior_a_alpha,
-            'prior_a_beta': prior_a_beta,
-            'prior_b_alpha': prior_b_alpha,
-            'prior_b_beta': prior_b_beta,
-            'decision_threshold': decision_threshold,
-        },
-        _decide(comparison, decision_threshold),
-    )
+    return _decide(comparison, decision_threshold)
 
 
 @validate_call
@@ -113,21 +98,7 @@ def ab_test_counts(
         prior_a=(prior_a_shape, prior_a_rate),
         prior_b=(prior_b_shape, prior_b_rate),
     )
-    return attach_envelope(
-        'ab_test_counts',
-        {
-            'count_a': count_a,
-            'exposure_a': exposure_a,
-            'count_b': count_b,
-            'exposure_b': exposure_b,
-            'prior_a_shape': prior_a_shape,
-            'prior_a_rate': prior_a_rate,
-            'prior_b_shape': prior_b_shape,
-            'prior_b_rate': prior_b_rate,
-            'decision_threshold': decision_threshold,
-        },
-        _decide(comparison, decision_threshold),
-    )
+    return _decide(comparison, decision_threshold)
 
 
 @validate_call
@@ -141,12 +112,4 @@ def ab_test_continuous(
     result matches the frequentist Welch comparison. Choose for real-valued
     measurements per unit."""
     comparison = normal(values_a, values_b)
-    return attach_envelope(
-        'ab_test_continuous',
-        {
-            'values_a': values_a,
-            'values_b': values_b,
-            'decision_threshold': decision_threshold,
-        },
-        _decide(comparison, decision_threshold),
-    )
+    return _decide(comparison, decision_threshold)

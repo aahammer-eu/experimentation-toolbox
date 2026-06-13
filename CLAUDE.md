@@ -18,7 +18,8 @@ core discipline — pure, no AI, no state, decides nothing — as the surface wi
 
 - **Probabilistic** — PyMC backend for non-conjugate models (beyond the conjugate MVP).
 - **Quasi-experimentation** — causal estimators (DiD via CausalPy) for non-randomized data.
-- **Statefulness** — a separate experiment tracker (own API + storage). *v1 shipped.*
+- **Statefulness** — a logging layer recording tool inputs/outputs (JSON in a
+  lightweight store). *Tracker v1 removed; logging layer planned.*
 - **Agent guidance** — signature resolution, assumption tracing, guided flow.
 
 Status (shipped vs next vs roadmap) is tracked in `README.md` and `docs/`. When you
@@ -38,7 +39,8 @@ Each layer has one responsibility; do not let them bleed.
 3. **Transport** — the MCP server.
 4. **Agent guidance** *(roadmap)* — signature resolution, assumption trace, confirm-loop,
    output modes, fallback.
-5. **State** *(roadmap)* — the experiment tracker, a separate component/deployable.
+5. **State** *(roadmap)* — a logging layer recording tool inputs/outputs as JSON,
+   at the action/transport boundary (the pure core stays stateless).
 
 ## Naming
 
@@ -85,10 +87,9 @@ Each layer has one responsibility; do not let them bleed.
 - **One function per scenario, one full signature per function.** No generic dispatcher,
   no `model` string + loose `data` dict, no `dataset`-name-or-`data`-dict dual input.
 - **New estimator families get their own subpackage**, mirroring the core/action split
-  (e.g. `quasi/models.py` + `quasi/tools.py`, like `bayesian_ab/` and `tracker/`), not
-  new functions bolted into existing files. Shared, family-neutral modules
-  (`envelope.py`, `types.py`, `server.py`) stay top-level. `tests/` mirrors the same
-  family layout.
+  (e.g. `quasi/models.py` + `quasi/tools.py`, like `bayesian_ab/`), not new functions
+  bolted into existing files. Shared, family-neutral modules (`types.py`, `server.py`)
+  stay top-level. `tests/` mirrors the same family layout.
 
 ## Dependencies
 
@@ -99,23 +100,22 @@ Each layer has one responsibility; do not let them bleed.
   imported inside the tool, so launching the base server and running the base test
   suite never require them.
 
-## State (tracker — v1 shipped)
+## State (logging layer — planned)
 
-- The experiment tracker is a **separate component** with its own API + storage
-  (`tracker/store.py` storage layer + `tracker/tools.py` actions, SQLite via stdlib).
-  It never lives in the pure core. It is mounted into the **same MCP server** for now;
-  the separate deployable stays on the roadmap.
-- **The tracker never computes statistics and never aggregates.** Analysis happens in
-  the analysis tools; each recorded look is a self-contained snapshot of
-  cumulative-to-date inputs supplied by the agent.
-- **Results enter storage only via sealed envelopes** (`envelope.py`): canonical JSON +
-  SHA-256 + base64, emitted by every analysis tool, verified on intake. The agent
-  forwards the envelope as one opaque string — transcription errors fail detectably.
-- **Store inputs, not just outputs.** Persist data + model choice + priors + library
-  versions so any result can be re-derived; treat stored results as auditable cache.
-- **DB path is explicit** (`EXPERIMENTATION_DB`, default
-  `~/.experimentation-toolbox/experiments.db`) — stdio servers have no reliable cwd.
-  Tracker tests override it via `monkeypatch` + `tmp_path` (autouse fixture).
+The envelope-verified experiment tracker (v1) has been **removed**. It is being
+replaced by a thinner logging layer; the design rules below apply when it is built.
+
+- **A logging decorator at the action/transport boundary** records every tool call as
+  JSON (inputs + outputs), to a lightweight store (SQLite with JSON columns — no new
+  dependency, base install stays `mcp scipy numpy pydantic`). The pure core stays
+  stateless and never imports it.
+- **The log never computes statistics and never aggregates.** It records what went in
+  and what came out; any "experiment" view (grouping, look counting) is a query over
+  the log, not a schema.
+- **No envelope.** The server logs its own tool I/O directly, so there is no agent
+  transcription boundary to protect — the integrity envelope is gone with the tracker.
+- **DB path is explicit** (e.g. `EXPERIMENTATION_DB`) — stdio servers have no reliable
+  cwd; tests override it via `monkeypatch` + `tmp_path`.
 
 ## Agent guidance (roadmap)
 
