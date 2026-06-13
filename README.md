@@ -35,6 +35,13 @@ pip install mcp scipy numpy pydantic
 python -m experimentation.server      # stdio
 ```
 
+## Logging (optional)
+
+Set `EXPERIMENTATION_LOG_DB` to a SQLite path to append every tool call — inputs +
+output, or the error if it raised — to a single `tool_call` table. Unset → no
+logging, no file. The store computes nothing and never aggregates; an "experiment"
+view (grouping, look counting) is a query over the log, not a schema.
+
 ## Evals (dev)
 
 End-to-end evals check that an LLM picks the right tool and reaches the right
